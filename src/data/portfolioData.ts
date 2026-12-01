@@ -17,7 +17,8 @@ export interface ProjectItem {
   pixelIcon: PixelIconName;
 }
 
-export const RESUME_URL = '/assets/aistudio/resume_66de53e8.pdf';
+const publicAsset = (path: string) => `${import.meta.env.BASE_URL}${path}`;
+export const RESUME_URL = publicAsset('assets/aistudio/resume_66de53e8.pdf');
 export const RESUME_FILENAME = 'Yashwant_Tripathi_Resume.pdf';
 export const GMAIL_COMPOSE_URL =
   'https://mail.google.com/mail/?view=cm&fs=1&to=yashwanttripathi001@gmail.com&su=Hello%20Yashwant';
@@ -53,7 +54,7 @@ export const PROJECTS: ProjectItem[] = [
   {
     name: 'CloudGuard',
     sub: 'Offline AWS-Style Security Config Analyzer',
-    img: '/assets/aistudio/cloudguard_a85141bb.webp',
+    img: publicAsset('assets/aistudio/cloudguard_a85141bb.webp'),
     imgAspect: '16 / 10',
     desc: 'Python scanner for simulated AWS-style security-group JSON. Flags unrestricted IPv4/IPv6 access and risky TCP ports, then writes JSON and searchable HTML reports with severity and remediation. Unit-tested; never connects to live AWS.',
     bullets: [
@@ -73,7 +74,7 @@ export const PROJECTS: ProjectItem[] = [
   {
     name: 'CivicLens',
     sub: 'Empowering Community Voices · AI Grievance Platform',
-    img: '/assets/aistudio/image_842866b5.png',
+    img: publicAsset('assets/aistudio/image_842866b5.png'),
     imgAspect: '10 / 9',
     desc: 'Team-built civic intelligence platform for complaint intake, category classification, department assignment, SLA tracking and status history. Shortlisted at Bihar Cyber Hackathon 2026 (Team CH26-79SF).',
     bullets: [
