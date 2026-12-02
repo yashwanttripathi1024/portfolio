@@ -95,9 +95,9 @@ export const AboutSection: React.FC = () => {
         <div className="abt-cont kpi-fx">
           {storyIdx === 0 && (
             <>
-              I&apos;m <span className="hl-name">Yashwant Tripathi</span>, studying{' '}
+              I&apos;m Yashwant Tripathi, studying{' '}
               <span className="hl-deg">BCA Cybersecurity &amp; Digital Forensics</span> at{' '}
-              <span className="hl-uni">University of Lucknow</span>.
+              University of Lucknow.
               <br />
               <br />
               I started with a curiosity about how systems break — and stayed because fixing them is
@@ -161,7 +161,6 @@ export const AboutSection: React.FC = () => {
                   target="_blank"
                   rel="noopener noreferrer"
                   className="btn lime"
-                  data-mag
                 >
                   <PixelIcon name="github" size={16} />
                   GitHub

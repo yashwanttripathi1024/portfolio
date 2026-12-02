@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { downloadResume, GMAIL_COMPOSE_URL } from '../data/portfolioData';
+import { downloadResume, GMAIL_COMPOSE_URL, scrollBehavior } from '../data/portfolioData';
 import { PixelIcon, type PixelIconName } from './PixelIcon';
 
 interface CommandPaletteProps {
@@ -30,42 +30,42 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     {
       label: 'Home',
       icon: 'arrowUp',
-      action: () => document.getElementById('home')?.scrollIntoView({ behavior: 'smooth' })
+      action: () => document.getElementById('home')?.scrollIntoView({ behavior: scrollBehavior() })
     },
     {
       label: '01 Selected Work',
       icon: 'layers',
-      action: () => document.getElementById('work')?.scrollIntoView({ behavior: 'smooth' })
+      action: () => document.getElementById('work')?.scrollIntoView({ behavior: scrollBehavior() })
     },
     {
       label: '02 Pinboard & Wins',
       icon: 'trophy',
-      action: () => document.getElementById('ach')?.scrollIntoView({ behavior: 'smooth' })
+      action: () => document.getElementById('wins')?.scrollIntoView({ behavior: scrollBehavior() })
     },
     {
       label: '03 About Yashwant',
       icon: 'spark',
-      action: () => document.getElementById('about')?.scrollIntoView({ behavior: 'smooth' })
+      action: () => document.getElementById('about')?.scrollIntoView({ behavior: scrollBehavior() })
     },
     {
       label: "04 What's Inside",
       icon: 'compass',
-      action: () => document.getElementById('site')?.scrollIntoView({ behavior: 'smooth' })
+      action: () => document.getElementById('site')?.scrollIntoView({ behavior: scrollBehavior() })
     },
     {
       label: '05 The Lab & Terminal',
       icon: 'terminal',
-      action: () => document.getElementById('lab')?.scrollIntoView({ behavior: 'smooth' })
+      action: () => document.getElementById('lab')?.scrollIntoView({ behavior: scrollBehavior() })
     },
     {
       label: '06 Skills with Proof',
       icon: 'cpu',
-      action: () => document.getElementById('blog')?.scrollIntoView({ behavior: 'smooth' })
+      action: () => document.getElementById('skills')?.scrollIntoView({ behavior: scrollBehavior() })
     },
     {
       label: '07 Contact & Rocket Pad',
       icon: 'mail',
-      action: () => document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' })
+      action: () => document.getElementById('contact')?.scrollIntoView({ behavior: scrollBehavior() })
     },
     {
       label: theme === 'light' ? 'Switch to Dark Mode' : 'Switch to Light Mode',

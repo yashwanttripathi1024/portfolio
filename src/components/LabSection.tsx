@@ -14,6 +14,60 @@ interface TermLine {
   resp: string;
 }
 
+
+// Types the role brief out character by character whenever the visitor picks a new role.
+// Parts are typed one after another; untyped text stays in the layout (hidden) so nothing jumps.
+const TYPE_TICK_MS = 22;
+const TYPE_CHARS_PER_TICK = 4;
+
+function useTypewriter(parts: string[], resetKey: string): { shown: string[]; typing: number } {
+  const total = parts.reduce((n, t) => n + t.length, 0);
+  const [st, setSt] = useState({ key: resetKey, count: total });
+  const lastKey = useRef(resetKey);
+
+  useEffect(() => {
+    if (lastKey.current === resetKey) return;
+    lastKey.current = resetKey;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setSt({ key: resetKey, count: total });
+      return;
+    }
+    setSt({ key: resetKey, count: 0 });
+    const id = window.setInterval(() => {
+      setSt(prev => {
+        if (prev.key !== resetKey) return prev;
+        const next = Math.min(prev.count + TYPE_CHARS_PER_TICK, total);
+        if (next >= total) window.clearInterval(id);
+        return { key: resetKey, count: next };
+      });
+    }, TYPE_TICK_MS);
+    return () => window.clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resetKey]);
+
+  // Until the effect has restarted the count for a new role, show nothing (no one-frame flash of the full text).
+  let left = st.key === resetKey ? st.count : 0;
+  let typing = -1;
+  const shown = parts.map((t, i) => {
+    const n = Math.max(0, Math.min(t.length, left));
+    left -= n;
+    if (n < t.length && typing === -1) typing = i;
+    return t.slice(0, n);
+  });
+  return { shown, typing };
+}
+
+const Typed: React.FC<{ full: string; shown: string; active: boolean }> = ({ full, shown, active }) => (
+  <>
+    <span className="sr-only">{full}</span>
+    <span aria-hidden="true">
+      {shown}
+      {active && <span className="tw-caret" />}
+      <span className="tw-rest">{full.slice(shown.length)}</span>
+    </span>
+  </>
+);
+
 export const LabSection: React.FC<LabSectionProps> = ({ inputRef, onLaunchRocket }) => {
   const [roleIdx, setRoleIdx] = useState(0);
   const [activeChip, setActiveChip] = useState<string | null>(null);
@@ -25,6 +79,7 @@ export const LabSection: React.FC<LabSectionProps> = ({ inputRef, onLaunchRocket
     { id: 2, cmd: 'help', resp: TERMINAL_CMDS.help }
   ]);
   const nextIdRef = useRef(3);
+  const flashTimerRef = useRef(0);
   const pathRef = useRef<HTMLDivElement>(null);
   const toutRef = useRef<HTMLDivElement>(null);
   const thumbRef = useRef<HTMLElement>(null);
@@ -66,6 +121,8 @@ export const LabSection: React.FC<LabSectionProps> = ({ inputRef, onLaunchRocket
       window.removeEventListener('resize', syncHeight);
     };
   }, [roleIdx]);
+
+  useEffect(() => () => window.clearTimeout(flashTimerRef.current), []);
 
   useEffect(() => {
     const el = toutRef.current;
@@ -111,11 +168,14 @@ export const LabSection: React.FC<LabSectionProps> = ({ inputRef, onLaunchRocket
 
   const handleRouteClick = (cmd: string) => {
     setFlash(true);
-    setTimeout(() => setFlash(false), 900);
+    window.clearTimeout(flashTimerRef.current);
+    flashTimerRef.current = window.setTimeout(() => setFlash(false), 900);
     runCmd(cmd);
   };
 
   const role = ROLES[roleIdx];
+  const ROLE_COLORS = ['var(--kpi-lavender)', 'var(--lime)', 'var(--kpi-yellow)', 'var(--kpi-sky)'];
+  const { shown, typing } = useTypewriter([role.pitch, ...role.brief.map(([, v]) => v)], role.name);
   const chipList = Object.keys(TERMINAL_CMDS).concat(['launch']);
   const orderedChips = [
     'help',
@@ -159,7 +219,7 @@ export const LabSection: React.FC<LabSectionProps> = ({ inputRef, onLaunchRocket
                 key={r.name}
                 type="button"
                 className={`rl ${roleIdx === i ? 'on' : ''}`}
-                data-mag
+                aria-pressed={roleIdx === i}
                 onClick={() => setRoleIdx(i)}
               >
                 <PixelIcon name={r.icon} size={16} />
@@ -167,18 +227,22 @@ export const LabSection: React.FC<LabSectionProps> = ({ inputRef, onLaunchRocket
               </button>
             ))}
           </div>
+          <div className="brief-card">
           <p className="pitch">
-            <InteractiveWords text={role.pitch} />
+            <Typed full={role.pitch} shown={shown[0]} active={typing === 0} />
           </p>
           <dl className="brief">
-            {role.brief.map(([k, v]) => (
+            {role.brief.map(([k, v], i) => (
               <div key={k}>
                 <dt>{k}</dt>
-                <dd>{v}</dd>
+                <dd>
+                  <Typed full={v} shown={shown[i + 1]} active={typing === i + 1} />
+                </dd>
               </div>
             ))}
           </dl>
-          <ol className="route">
+          </div>
+          <ol className="route" style={{ ['--rc' as string]: ROLE_COLORS[roleIdx % ROLE_COLORS.length] } as React.CSSProperties}>
             {role.route.map(([label, cmd]) => (
               <li key={cmd + label}>
                 <button

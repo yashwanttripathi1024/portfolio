@@ -6,16 +6,17 @@ export const CustomCursor: React.FC = () => {
 
   useEffect(() => {
     const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const cur = curRef.current;
     const dot = dotRef.current;
-    if (!finePointer || !cur || !dot) return;
+    if (!finePointer || reduceMotion || !cur || !dot) return;
+    document.documentElement.classList.add('cursor-on');
 
     let mx = 0;
     let my = 0;
     let cx = 0;
     let cy = 0;
     let raf = 0;
-    let activeMag: HTMLElement | null = null;
     let activeWord: HTMLElement | null = null;
 
     const animCur = () => {
@@ -48,31 +49,9 @@ export const CustomCursor: React.FC = () => {
       const target = e.target as HTMLElement | null;
       if (!target) return;
 
-      // Spotlight coordinates for every .kpi-fx surface
-      const fx = target.closest('.kpi-fx') as HTMLElement | null;
-      if (fx) {
-        const r = fx.getBoundingClientRect();
-        fx.style.setProperty('--gx', `${e.clientX - r.left}px`);
-        fx.style.setProperty('--gy', `${e.clientY - r.top}px`);
-      }
-
-      // Magnetic pull on interactive controls
-      const mag = target.closest('[data-mag]') as HTMLElement | null;
-      if (activeMag && activeMag !== mag) {
-        activeMag.style.setProperty('--mx', '0px');
-        activeMag.style.setProperty('--my', '0px');
-      }
-      activeMag = mag;
-      if (mag) {
-        const r = mag.getBoundingClientRect();
-        const dx = Math.max(-7, Math.min(7, (e.clientX - r.left - r.width / 2) * 0.18));
-        const dy = Math.max(-7, Math.min(7, (e.clientY - r.top - r.height / 2) * 0.18));
-        mag.style.setProperty('--mx', `${dx.toFixed(1)}px`);
-        mag.style.setProperty('--my', `${dy.toFixed(1)}px`);
-      }
-
       // Word & character cursor repulsion/motion anywhere on the page
-      const word = target.closest('.w-fx, .w-char') as HTMLElement | null;
+      const rawWord = target.closest('.w-fx, .w-char') as HTMLElement | null;
+      const word = rawWord && !rawWord.closest('.kpi-fx, .kpi-tile, .ak-card, .pn, .xc') ? rawWord : null;
       if (activeWord && activeWord !== word) {
         activeWord.style.setProperty('--wx', '0px');
         activeWord.style.setProperty('--wy', '0px');
@@ -92,11 +71,6 @@ export const CustomCursor: React.FC = () => {
     const onMouseLeave = () => {
       cur.style.opacity = '0';
       dot.style.opacity = '0';
-      if (activeMag) {
-        activeMag.style.setProperty('--mx', '0px');
-        activeMag.style.setProperty('--my', '0px');
-        activeMag = null;
-      }
       clearWord();
     };
 
@@ -121,6 +95,7 @@ export const CustomCursor: React.FC = () => {
       document.removeEventListener('mouseover', onMouseOver);
       if (raf) cancelAnimationFrame(raf);
       clearWord();
+      document.documentElement.classList.remove('cursor-on');
     };
   }, []);
 

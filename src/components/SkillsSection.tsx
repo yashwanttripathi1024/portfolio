@@ -14,7 +14,7 @@ export const SkillsSection: React.FC = () => {
   const activeWrite = WRITES[writeIdx];
 
   return (
-    <section id="blog">
+    <section id="skills">
       <p className="eyebrow">
         <b>06</b> BEYOND THE PROJECTS
       </p>

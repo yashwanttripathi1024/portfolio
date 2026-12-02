@@ -19,7 +19,7 @@ export const PinboardSection: React.FC = () => {
   const selected = activePin !== null ? PINS[activePin] : null;
 
   return (
-    <section id="ach">
+    <section id="wins">
       <p className="eyebrow">
         <b>02</b> ACHIEVEMENTS
       </p>
@@ -100,7 +100,6 @@ export const PinboardSection: React.FC = () => {
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn lime"
-                data-mag
               >
                 <PixelIcon name={selected.linkPlatform} size={16} />
                 {selected.linkLabel}

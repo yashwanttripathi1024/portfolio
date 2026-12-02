@@ -18,62 +18,216 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ launchTrigger })
   const shockRef = useRef<SVGEllipseElement>(null);
   const flRef = useRef<SVGGElement>(null);
 
+  const worldRef = useRef<SVGGElement>(null);
+  const viewRef = useRef<HTMLDivElement>(null);
+  const padRef = useRef<HTMLDivElement>(null);
+  const cvsRef = useRef<HTMLCanvasElement>(null);
+  const bgRef = useRef<HTMLCanvasElement>(null);
+  const hudRef = useRef<HTMLDivElement>(null);
+  const rafRef = useRef(0);
+
+  useEffect(() => () => cancelAnimationFrame(rafRef.current), []);
+
+  type P = { x: number; y: number; vx: number; vy: number; life: number; max: number; r: number; k: 0 | 1 };
+
   const launchRocket = () => {
     if (launchingRef.current) return;
     launchingRef.current = true;
+    const cvs = cvsRef.current!;
+    const ctx = cvs.getContext('2d')!;
+    const bg = bgRef.current!;
+    const bctx = bg.getContext('2d')!;
+    const PLANETS = [
+      { a: 430, x: 70, r: 24, c: ['#fecaca', '#b91c1c'], ring: false },
+      { a: 760, x: 360, r: 42, c: ['#fde68a', '#d97706'], ring: true },
+      { a: 1050, x: 95, r: 19, c: ['#a5f3fc', '#0e7490'], ring: false },
+      { a: 1330, x: 335, r: 56, c: ['#ddd6fe', '#5b21b6'], ring: true },
+      { a: 1620, x: 120, r: 30, c: ['#bbf7d0', '#15803d'], ring: false }
+    ];
+    const rk = rkwRef.current!;
+    const world = worldRef.current!;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const parts: P[] = [];
+    const streaks = Array.from({ length: 36 }, () => ({ x: Math.random() * 440, y: Math.random() * 470, l: 14 + Math.random() * 40 }));
 
-    ['3', '2', '1', 'LIFTOFF'].forEach((txt, i) => {
-      window.setTimeout(() => {
-        setCountdownText(txt);
-        setBunkerStatus(txt);
-      }, i * 950);
-    });
+    // timeline (seconds)
+    const T_IGN = 1.95, T_LIFT = 2.9, ASC = 3.8, T_MECO = T_LIFT + ASC, ORB = 1.3, DESC = 3.6;
+    const T_DESC = T_MECO + ORB, T_END = T_DESC + DESC;
+    const PEAK = 1700, CAM = 190;
+    let t0 = 0, last = 0, prevWorld = 0, label = '', landedBurst = false;
+    const setLabel = (txt: string) => {
+      if (txt === label) return;
+      label = txt;
+      setCountdownText(txt);
+      setBunkerStatus(txt.length > 7 ? 'GO' : txt || 'READY');
+    };
+    const spawn = (p: P) => parts.push(p);
 
-    window.setTimeout(() => {
-      tarmRef.current?.animate(
-        [{ transform: 'translateX(0)' }, { transform: 'translateX(-88px)' }],
-        { duration: 750, fill: 'forwards', easing: 'ease-out' }
-      );
-    }, 1900);
+    const frame = (now: number) => {
+      if (!t0) { t0 = now; last = now; }
+      const t = (now - t0) / 1000;
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
 
-    window.setTimeout(() => {
-      shockRef.current?.animate(
-        [
-          { opacity: 0.95, transform: 'scale(1)' },
-          { opacity: 0, transform: 'scale(6.8)' }
-        ],
-        { duration: 950, fill: 'forwards', easing: 'ease-out' }
-      );
+      // altitude + thrust
+      let alt = 0, thrust = 0, phase = 'count';
+      if (t >= T_IGN) { phase = 'ignite'; thrust = Math.min(1, (t - T_IGN) / (T_LIFT - T_IGN)) * 0.85; }
+      if (t >= T_LIFT) {
+        phase = 'ascent';
+        const s = Math.min(1, (t - T_LIFT) / ASC);
+        alt = PEAK * Math.pow(s, 2.4);
+        thrust = 1;
+      }
+      if (t >= T_MECO) { phase = 'orbit'; alt = PEAK + Math.sin((t - T_MECO) * 3) * 14; thrust = 0; }
+      if (t >= T_DESC) {
+        phase = 'descent';
+        const p = Math.min(1, (t - T_DESC) / DESC);
+        alt = PEAK * Math.pow(1 - p, 2);
+        thrust = p > 0.3 ? 0.55 + 0.45 * p : 0;
+      }
+      const vel = Math.abs(PEAK * (phase === 'ascent' ? 2.4 * Math.pow((t - T_LIFT) / ASC, 1.4) / ASC : phase === 'descent' ? 2 * (1 - Math.min(1, (t - T_DESC) / DESC)) / DESC : 0));
 
-      flRef.current?.animate(
-        [
-          { opacity: 1, transform: 'scaleY(0.9)' },
-          { opacity: 1, transform: 'scaleY(1.45)' },
-          { opacity: 1, transform: 'scaleY(0.95)' },
-          { opacity: 0.4, transform: 'scaleY(0.4)' }
-        ],
-        { duration: 2200, fill: 'forwards' }
-      );
+      // camera: rocket rises to CAM then the world falls away
+      const screenAlt = Math.min(alt, CAM);
+      const worldY = Math.max(0, alt - CAM);
+      const dWorld = worldY - prevWorld;
+      prevWorld = worldY;
 
-      rkwRef.current?.animate(
-        [{ transform: 'translateY(0)' }, { transform: 'translateY(-480px)' }],
-        { duration: 1900, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' }
-      );
-    }, 2850);
+      // sway + shake
+      const sway = phase === 'ascent' ? Math.sin(t * 2.1) * Math.min(1, (t - T_LIFT) / 1.5) * (1 - (t - T_LIFT) / ASC * 0.6) : 0;
+      const shake = phase === 'ignite' ? 0.4 + 2.2 * thrust : phase === 'ascent' ? Math.max(0.8, 3.2 - (t - T_LIFT) * 1.2) : phase === 'descent' ? thrust * 1.4 : 0;
+      const sx = reduce ? 0 : (Math.random() - 0.5) * shake;
+      const sy = reduce ? 0 : (Math.random() - 0.5) * shake;
+      if (viewRef.current) viewRef.current.style.transform = `translate(${sx}px, ${sy}px)`;
+      rk.style.transform = `translate(${sway * 7 + sx}px, ${-screenAlt + sy}px) rotate(${sway * 3.2}deg)`;
+      world.style.transform = `translateY(${worldY}px)`;
 
-    window.setTimeout(() => {
-      rkwRef.current?.animate(
-        [{ transform: 'translateY(-480px)' }, { transform: 'translateY(0)' }],
-        { duration: 1500, easing: 'ease-out', fill: 'forwards' }
-      );
-      tarmRef.current?.animate(
-        [{ transform: 'translateX(-88px)' }, { transform: 'translateX(0)' }],
-        { duration: 750, fill: 'forwards' }
-      );
-      setCountdownText('');
-      setBunkerStatus('READY');
-      launchingRef.current = false;
-    }, 6600);
+      // pylon arm retracts at T-1
+      if (tarmRef.current) {
+        const k = Math.min(1, Math.max(0, (t - 1.3) / 0.7));
+        const back = phase === 'descent' && t > T_END - 0.6 ? 0 : 1;
+        tarmRef.current.style.transform = `translateX(${-88 * k * back}px)`;
+      }
+
+      // flame
+      if (flRef.current) {
+        const flick = 0.85 + Math.random() * 0.3;
+        const f = thrust * flick * (1 + Math.min(0.7, vel / 1500));
+        flRef.current.style.opacity = thrust > 0.02 ? '1' : '0';
+        flRef.current.style.transform = `scaleY(${f.toFixed(2)}) scaleX(${(0.8 + Math.random() * 0.3).toFixed(2)})`;
+      }
+
+      // sky darkens with altitude
+      if (padRef.current) padRef.current.style.setProperty('--sky', String(0.5 + 0.45 * Math.min(1, alt / 900)));
+
+      // labels + hud
+      if (t < T_IGN) setLabel(t < 0.65 ? '3' : t < 1.3 ? '2' : '1');
+      else if (t < T_LIFT) setLabel('IGNITION');
+      else if (t < T_MECO) setLabel(t < T_LIFT + 0.8 ? 'LIFTOFF' : '');
+      else if (t < T_DESC) setLabel('ORBIT ✓');
+      else if (t < T_END - 0.4) setLabel(t < T_DESC + 0.9 ? 'RE-ENTRY' : '');
+      else setLabel('TOUCHDOWN');
+      if (hudRef.current) hudRef.current.textContent = `ALT ${(alt * 0.12).toFixed(1)} km · V ${(vel * 0.0075).toFixed(2)} km/s`;
+
+      // particles
+      const nx = 210 + sway * 7, ny = 376 - screenAlt;
+      if (!reduce && thrust > 0.05) {
+        const n = alt < 150 ? 4 : 2;
+        for (let i = 0; i < n; i++) {
+          if (alt < 150) {
+            const dir = Math.random() < 0.5 ? -1 : 1;
+            spawn({ x: 210 + dir * 8, y: 394 + worldY, vx: dir * (50 + Math.random() * 150) * thrust, vy: -Math.random() * 14, life: 0, max: 1.4 + Math.random(), r: 5 + Math.random() * 8, k: 0 });
+          }
+          spawn({ x: nx + (Math.random() - 0.5) * 12, y: ny + 2, vx: (Math.random() - 0.5) * 50, vy: 160 + Math.random() * 220 + vel * 0.3, life: 0, max: 0.5 + Math.random() * 0.4, r: 2 + Math.random() * 3, k: 1 });
+        }
+      }
+      if (phase === 'descent' && t >= T_END - 0.05 && !landedBurst) {
+        landedBurst = true;
+        for (let i = 0; i < 46; i++) {
+          const a = Math.PI * (Math.random() < 0.5 ? 0 : 1) + (Math.random() - 0.5) * 0.35;
+          spawn({ x: 210, y: 394, vx: Math.cos(a) * (60 + Math.random() * 190), vy: -Math.random() * 18, life: 0, max: 1.3 + Math.random(), r: 5 + Math.random() * 9, k: 0 });
+        }
+      }
+
+      // draw
+      const cw = cvs.clientWidth, ch = cvs.clientHeight, dpr = 0.45;
+      if (cvs.width !== cw * dpr || cvs.height !== ch * dpr) { cvs.width = cw * dpr; cvs.height = ch * dpr; }
+      const sc = (cw / 440) * dpr;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, cvs.width, cvs.height);
+      ctx.setTransform(sc, 0, 0, sc, 0, 0);
+
+      // planets drift past (and back down again on re-entry)
+      if (bg.width !== cvs.width || bg.height !== cvs.height) { bg.width = cvs.width; bg.height = cvs.height; }
+      bctx.setTransform(1, 0, 0, 1, 0, 0);
+      bctx.clearRect(0, 0, bg.width, bg.height);
+      bctx.setTransform(sc, 0, 0, sc, 0, 0);
+      PLANETS.forEach(pl => {
+        const y = 186 - (pl.a - alt) * 0.9;
+        if (y < -90 || y > 560) return;
+        const r = pl.r * (1 + Math.max(0, 1 - Math.abs(pl.a - alt) / 500) * 0.35);
+        bctx.globalAlpha = Math.min(1, alt / 160);
+        if (pl.ring) { bctx.strokeStyle = 'rgba(255,255,255,.55)'; bctx.lineWidth = 3; bctx.beginPath(); bctx.ellipse(pl.x, y, r * 1.75, r * 0.45, -0.35, Math.PI, Math.PI * 2); bctx.stroke(); }
+        const g = bctx.createRadialGradient(pl.x - r * 0.4, y - r * 0.4, r * 0.1, pl.x, y, r);
+        g.addColorStop(0, pl.c[0]); g.addColorStop(1, pl.c[1]);
+        bctx.fillStyle = g; bctx.beginPath(); bctx.arc(pl.x, y, r, 0, 6.283); bctx.fill();
+        if (pl.ring) { bctx.beginPath(); bctx.ellipse(pl.x, y, r * 1.75, r * 0.45, -0.35, 0, Math.PI); bctx.stroke(); }
+        bctx.globalAlpha = 1;
+      });
+
+      // speed streaks
+      const sp = Math.min(1, vel / 900);
+      if (sp > 0.05) {
+        ctx.strokeStyle = `rgba(255,255,255,${(0.5 * sp).toFixed(2)})`;
+        ctx.lineWidth = 1.2;
+        streaks.forEach(s => {
+          s.y += (vel * 0.9 + 80) * dt;
+          if (s.y > 490) { s.y = -50; s.x = Math.random() * 440; }
+          ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(s.x, s.y - s.l * (0.4 + sp * 1.6)); ctx.stroke();
+        });
+      }
+
+      for (let i = parts.length - 1; i >= 0; i--) {
+        const p = parts[i];
+        p.life += dt;
+        if (p.life >= p.max) { parts.splice(i, 1); continue; }
+        p.x += p.vx * dt; p.y += p.vy * dt + dWorld;
+        const u = p.life / p.max;
+        if (p.k === 0) {
+          p.vx *= 0.985;
+          ctx.fillStyle = `rgba(${u < 0.25 ? '255,190,120' : '226,232,240'},${(0.5 * (1 - u)).toFixed(2)})`;
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (1 + u * 2.2), 0, 6.283); ctx.fill();
+        } else {
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.fillStyle = u < 0.4 ? `rgba(206,255,66,${(1 - u).toFixed(2)})` : `rgba(255,107,61,${(1 - u).toFixed(2)})`;
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (1 - u * 0.6), 0, 6.283); ctx.fill();
+          ctx.globalCompositeOperation = 'source-over';
+        }
+      }
+
+      // engine glow on the pad
+      if (alt < 140 && thrust > 0.1) {
+        const g = ctx.createRadialGradient(210, 396 + worldY, 4, 210, 396 + worldY, 90);
+        g.addColorStop(0, `rgba(255,170,80,${(0.5 * thrust).toFixed(2)})`);
+        g.addColorStop(1, 'rgba(255,107,61,0)');
+        ctx.fillStyle = g; ctx.fillRect(100, 300 + worldY, 220, 160);
+      }
+
+      if (t < T_END + 0.9) {
+        rafRef.current = requestAnimationFrame(frame);
+      } else {
+        rk.style.transform = ''; world.style.transform = '';
+        if (viewRef.current) viewRef.current.style.transform = '';
+        if (flRef.current) flRef.current.style.opacity = '0';
+        ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cvs.width, cvs.height);
+        bctx.setTransform(1, 0, 0, 1, 0, 0); bctx.clearRect(0, 0, bg.width, bg.height);
+        padRef.current?.style.setProperty('--sky', '0.5');
+        if (hudRef.current) hudRef.current.textContent = 'ALT 0.0 km · V 0.00 km/s';
+        setCountdownText(''); setBunkerStatus('READY'); label = '';
+        launchingRef.current = false;
+      }
+    };
+    rafRef.current = requestAnimationFrame(frame);
   };
 
   useEffect(() => {
@@ -109,7 +263,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ launchTrigger })
         </p>
         <div className="cta contact-actions">
           <span className="contact-address">yashwanttripathi001@gmail.com</span>
-          <button className="btn ghost big" type="button" data-mag onClick={handleCopyEmail}>
+          <button className="btn ghost big" type="button" onClick={handleCopyEmail}>
             <PixelIcon name={copiedEmail ? 'check' : 'copy'} size={16} />
             {copiedEmail ? 'Copied' : 'Copy email'}
           </button>
@@ -117,14 +271,13 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ launchTrigger })
 
         <div className="lks">
           <a
-            className="lk kpi-fx"
-            data-mag
+            className="lk"
             href="https://github.com/yashwanttripathi1024"
             target="_blank"
             rel="noopener noreferrer"
           >
-            <span className="ico">
-              <PixelIcon name="github" size={20} />
+            <span className="ico gh">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.54-3.87-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.76 2.69 1.25 3.35.96.1-.74.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.18-3.09-.12-.29-.51-1.46.11-3.05 0 0 .96-.31 3.16 1.18a10.9 10.9 0 0 1 5.76 0c2.2-1.49 3.16-1.18 3.16-1.18.62 1.59.23 2.76.11 3.05.74.81 1.18 1.83 1.18 3.09 0 4.42-2.69 5.39-5.25 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
             </span>
             <span className="t">
               <b>GitHub</b>
@@ -134,13 +287,12 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ launchTrigger })
           </a>
 
           <a
-            className="lk kpi-fx"
-            data-mag
+            className="lk"
             href="https://www.linkedin.com/in/yashwant-tripathi-lu"
             target="_blank"
             rel="noopener noreferrer"
           >
-            <span className="ico">
+            <span className="ico li">
               <PixelIcon name="linkedin" size={20} />
             </span>
             <span className="t">
@@ -151,13 +303,12 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ launchTrigger })
           </a>
 
           <a
-            className="lk kpi-fx"
-            data-mag
+            className="lk"
             href={GMAIL_COMPOSE_URL}
             target="_blank"
             rel="noopener noreferrer"
           >
-            <span className="ico">
+            <span className="ico gm">
               <PixelIcon name="mail" size={20} />
             </span>
             <span className="t">
@@ -168,13 +319,12 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ launchTrigger })
           </a>
 
           <a
-            className="lk lk-ig kpi-fx"
-            data-mag
+            className="lk lk-ig"
             href="https://www.instagram.com/want._.yash/"
             target="_blank"
             rel="noopener noreferrer"
           >
-            <span className="ico">
+            <span className="ico igc">
               <PixelIcon name="instagram" size={20} />
             </span>
             <span className="t">
@@ -185,8 +335,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ launchTrigger })
           </a>
 
           <a
-            className="lk lk-res kpi-fx"
-            data-mag
+            className="lk lk-res"
             href={RESUME_URL}
             download={RESUME_FILENAME}
             onClick={e => {
@@ -194,7 +343,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ launchTrigger })
               downloadResume();
             }}
           >
-            <span className="ico">
+            <span className="ico rs">
               <PixelIcon name="doc" size={20} />
             </span>
             <span className="t">
@@ -206,10 +355,13 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ launchTrigger })
         </div>
       </div>
 
-      <div className="pad">
+      <div className="pad" ref={padRef}>
         <div className="cd" aria-live="polite">
           {countdownText}
         </div>
+        <div className="pad-view" ref={viewRef}>
+        <canvas ref={bgRef} className="pad-bg" aria-hidden="true" />
+        <canvas ref={cvsRef} className="pad-fx" aria-hidden="true" />
         <svg
           id="base"
           viewBox="0 0 440 470"
@@ -237,7 +389,8 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ launchTrigger })
             <circle cx="24" cy="176" r="1.5" />
             <circle cx="392" cy="210" r="1.5" />
           </g>
-          <rect x="0" y="398" width="440" height="72" fill="#0b0e16" />
+          <g ref={worldRef}>
+          <rect x="0" y="398" width="440" height="400" fill="#0b0e16" />
           <rect x="0" y="398" width="440" height="6" fill="#ff6b3d" />
           <rect x="150" y="404" width="120" height="28" fill="#1e2436" />
           <path
@@ -353,13 +506,14 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ launchTrigger })
               LAUNCH CTRL
             </text>
           </g>
+          </g>
           <g
             ref={rkwRef}
             id="rkw"
+            style={{ cursor: 'pointer', transformBox: 'view-box', transformOrigin: '210px 300px' }}
             tabIndex={0}
             role="button"
             aria-label="Launch the spaceship"
-            style={{ cursor: 'pointer' }}
             onClick={launchRocket}
             onKeyDown={e => {
               if (e.key === 'Enter' || e.key === ' ') {
@@ -399,7 +553,9 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ launchTrigger })
             <rect x="160" y="205" width="100" height="175" fill="transparent" />
           </g>
         </svg>
-        <button className="btn lime" type="button" data-mag onClick={launchRocket}>
+        </div>
+        <div className="hud" ref={hudRef} aria-hidden="true">ALT 0.0 km · V 0.00 km/s</div>
+        <button className="btn lime" type="button" onClick={launchRocket}>
           <PixelIcon name="rocket" size={16} />
           Launch
         </button>

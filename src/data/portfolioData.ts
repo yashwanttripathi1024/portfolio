@@ -17,8 +17,17 @@ export interface ProjectItem {
   pixelIcon: PixelIconName;
 }
 
-const publicAsset = (path: string) => `${import.meta.env.BASE_URL}${path}`;
-export const RESUME_URL = publicAsset('assets/aistudio/resume_66de53e8.pdf');
+// Resolves public/ files against Vite's base so they also work on a GitHub Pages
+// project site (https://<user>.github.io/portfolio/) and not only at the domain root.
+export const asset = (path: string): string =>
+  `${import.meta.env.BASE_URL}${path.replace(/^\//, '')}`;
+
+export const scrollBehavior = (): ScrollBehavior =>
+  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ? 'auto'
+    : 'smooth';
+
+export const RESUME_URL = asset('assets/aistudio/resume_66de53e8.pdf');
 export const RESUME_FILENAME = 'Yashwant_Tripathi_Resume.pdf';
 export const GMAIL_COMPOSE_URL =
   'https://mail.google.com/mail/?view=cm&fs=1&to=yashwanttripathi001@gmail.com&su=Hello%20Yashwant';
@@ -54,7 +63,7 @@ export const PROJECTS: ProjectItem[] = [
   {
     name: 'CloudGuard',
     sub: 'Offline AWS-Style Security Config Analyzer',
-    img: publicAsset('assets/aistudio/cloudguard_a85141bb.webp'),
+    img: asset('assets/aistudio/cloudguard_a85141bb.webp'),
     imgAspect: '16 / 10',
     desc: 'Python scanner for simulated AWS-style security-group JSON. Flags unrestricted IPv4/IPv6 access and risky TCP ports, then writes JSON and searchable HTML reports with severity and remediation. Unit-tested; never connects to live AWS.',
     bullets: [
@@ -74,7 +83,7 @@ export const PROJECTS: ProjectItem[] = [
   {
     name: 'CivicLens',
     sub: 'Empowering Community Voices · AI Grievance Platform',
-    img: publicAsset('assets/aistudio/image_842866b5.png'),
+    img: asset('assets/aistudio/image_842866b5.webp'),
     imgAspect: '10 / 9',
     desc: 'Team-built civic intelligence platform for complaint intake, category classification, department assignment, SLA tracking and status history. Shortlisted at Bihar Cyber Hackathon 2026 (Team CH26-79SF).',
     bullets: [
@@ -92,7 +101,7 @@ export const PROJECTS: ProjectItem[] = [
   },
   {
     name: 'ThreatLens',
-    sub: 'OSINT Link & Evidence Mapper (In Development)',
+    sub: 'OSINT Link & Evidence Mapper',
     inDevelopment: true,
     desc: 'Currently in active development: designed to collect, link, and visualize OSINT data points with chain-of-custody tracking and graph-based evidence correlation.',
     bullets: [
@@ -100,7 +109,7 @@ export const PROJECTS: ProjectItem[] = [
       'Keeps chain-of-custody metadata on every finding',
       'Architecture planned with vanilla HTML/CSS/JS and FastAPI'
     ],
-    tags: ['Python', 'FastAPI', 'OSINT', 'In Development'],
+    tags: ['Python', 'FastAPI', 'OSINT'],
     color: 'linear-gradient(145deg, #0d9488, #042f2e)',
     badge: 'IN DEVELOPMENT · OSINT & FORENSICS',
     frameColor: '#6ef3d6',
@@ -109,7 +118,7 @@ export const PROJECTS: ProjectItem[] = [
   },
   {
     name: 'FasalSetu',
-    sub: 'Hindi-First AI Tooling for Farmers (In Development)',
+    sub: 'Hindi-First AI Tooling for Farmers',
     inDevelopment: true,
     desc: 'Currently in the development phase: Hindi-language farming assistant concept featuring crop advisory, weather integration, and mandi price lookups with mobile-first accessibility.',
     bullets: [
@@ -117,7 +126,7 @@ export const PROJECTS: ProjectItem[] = [
       'Hindi-first interface under the Saarthi AI initiative',
       'Currently in active prototype development'
     ],
-    tags: ['Python', 'AI', 'Hindi NLP', 'In Development'],
+    tags: ['Python', 'AI', 'Hindi NLP'],
     color: 'linear-gradient(145deg, #ca8a04, #422006)',
     badge: 'IN DEVELOPMENT · LINKEDIN FEATURED',
     frameColor: '#ffe24a',
@@ -126,7 +135,7 @@ export const PROJECTS: ProjectItem[] = [
   },
   {
     name: 'CampusLoop',
-    sub: 'Student Marketplace (In Development)',
+    sub: 'Student Marketplace',
     inDevelopment: true,
     desc: 'Currently in development: Flask marketplace for selling and renting items on campus with user accounts, listings, booking requests, payment-status handling and OTP confirmation.',
     bullets: [
@@ -134,7 +143,7 @@ export const PROJECTS: ProjectItem[] = [
       'Payment-status handling workflow',
       'OTP confirmation at pickup and return'
     ],
-    tags: ['Python', 'Flask', 'SQLAlchemy', 'In Development'],
+    tags: ['Python', 'Flask', 'SQLAlchemy'],
     color: 'linear-gradient(145deg, #ea580c, #431407)',
     badge: 'IN DEVELOPMENT · CAMPUS PLATFORM',
     frameColor: '#ff9e7d',
@@ -148,7 +157,7 @@ export interface PinItem {
   title: string;
   sub: string;
   pixelIcon: PixelIconName;
-  color: 'y' | 'o' | 'l' | 'b';
+  color: 'y' | 'o' | 'l' | 'b' | 'v';
   detail: string;
   spotlightTitle: string;
   spotlightBody: string;
@@ -163,7 +172,7 @@ export const PINS: PinItem[] = [
     title: 'Shortlisted · Bihar Cyber Hackathon 2026',
     sub: 'CivicLens · Team CH26-79SF',
     pixelIcon: 'trophy',
-    color: 'y',
+    color: 'b',
     detail: 'Submitted CivicLens — an AI-powered grievance classification and routing platform — to the Bihar Police Cyber Hackathon 2026. Team CH26-79SF was shortlisted.',
     spotlightTitle: 'GitHub Repository · CivicLens',
     spotlightBody: 'Team CH26-79SF shortlisted at Bihar Police Cyber Hackathon 2026 for building CivicLens.',
@@ -189,7 +198,7 @@ export const PINS: PinItem[] = [
     title: 'FasalSetu · AI Kaushal Build',
     sub: 'Hindi-First AI Tooling (In Development)',
     pixelIcon: 'wheat',
-    color: 'l',
+    color: 'y',
     detail: 'FasalSetu is a Hindi-first AI assistant concept for Indian farmers, featured on LinkedIn as an AI Kaushal build. Currently in the development phase.',
     spotlightTitle: 'LinkedIn Spotlight · Yashwant Tripathi',
     spotlightBody: 'Featured LinkedIn Project #1: FasalSetu — bringing accessible Hindi-first AI tooling to farmers (in development).',
@@ -202,7 +211,7 @@ export const PINS: PinItem[] = [
     title: 'CloudGuard · Security Scanner',
     sub: 'Offline AWS-Style Security-Group Analyzer',
     pixelIcon: 'shield',
-    color: 'b',
+    color: 'v',
     detail: 'CloudGuard analyses simulated AWS-style security-group JSON offline, flagging open IPv4/IPv6 access and risky ports with severity levels and remediation guidance.',
     spotlightTitle: 'GitHub Repository · @yashwanttripathi1024/CloudGuard',
     spotlightBody: 'Open-source Python security-group JSON analyzer with severity levels, HTML/JSON reports, and automated Pytest suite.',

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { downloadResume } from '../data/portfolioData';
+import { downloadResume, scrollBehavior } from '../data/portfolioData';
 import { InteractiveChars, InteractiveWords } from './InteractiveText';
 import { PixelIcon } from './PixelIcon';
 
@@ -71,6 +71,12 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ theme, pokeTrigger }) 
     let deleting = false;
     let timer = 0;
     let cancelled = false;
+
+    // Reduced motion: show the first role as static text instead of typing and deleting.
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setRoleText(TYPE_ROLES[0]);
+      return;
+    }
 
     const step = () => {
       if (cancelled) return;
@@ -319,7 +325,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ theme, pokeTrigger }) 
         <div className="copy">
           <span className="pill kpi-fx">
             <PixelIcon name="spark" size={14} />
-            <InteractiveWords text="OPEN TO HACKATHONS & COLLABORATIONS" />
+            <InteractiveWords text="OPEN TO INTERNSHIPS & HACKATHONS" />
           </span>
 
           <h1>
@@ -361,7 +367,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ theme, pokeTrigger }) 
           </p>
 
           <div className="cta">
-            <a className="btn lime big" href="#work" data-mag>
+            <a className="btn lime big" href="#work">
               <PixelIcon name="layers" size={16} />
               See the work
               <PixelIcon name="arrowRight" size={16} />
@@ -369,7 +375,6 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ theme, pokeTrigger }) 
             <button
               type="button"
               className="btn solid-white big"
-              data-mag
               onClick={() => {
                 downloadResume();
                 setDownloaded(true);
@@ -381,7 +386,6 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ theme, pokeTrigger }) 
             </button>
             <a
               className="ic"
-              data-mag
               href="https://github.com/yashwanttripathi1024"
               aria-label="GitHub"
               target="_blank"
@@ -391,7 +395,6 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ theme, pokeTrigger }) 
             </a>
             <a
               className="ic"
-              data-mag
               href="https://www.linkedin.com/in/yashwant-tripathi-lu"
               aria-label="LinkedIn"
               target="_blank"
@@ -401,7 +404,6 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ theme, pokeTrigger }) 
             </a>
             <a
               className="ic"
-              data-mag
               href="https://www.instagram.com/want._.yash/"
               aria-label="Instagram"
               target="_blank"
@@ -411,7 +413,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ theme, pokeTrigger }) 
             </a>
           </div>
           <small className="loc">
-            <InteractiveWords text="Lucknow, India · BCA Cybersecurity & Digital Forensics · University of Lucknow" />
+            <InteractiveWords text="Lucknow, India" />
           </small>
         </div>
 
@@ -421,7 +423,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ theme, pokeTrigger }) 
           onMouseMove={handleStageMove}
           onMouseLeave={resetStageMove}
         >
-          <div ref={stageRef} className={`stage kpi-fx ${globeTurbo ? 'turbo' : ''}`}>
+          <div ref={stageRef} className={`stage ${globeTurbo ? 'turbo' : ''}`}>
             <svg
               id="scene"
               viewBox="40 30 720 650"
@@ -747,7 +749,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ theme, pokeTrigger }) 
               whileTap={{ scale: 0.94 }}
               onMouseMove={handleBadgeTilt}
               onMouseLeave={resetBadgeTilt}
-              onClick={() => document.getElementById('blog')?.scrollIntoView({ behavior: 'smooth' })}
+              onClick={() => document.getElementById('skills')?.scrollIntoView({ behavior: scrollBehavior() })}
             >
               <PixelIcon name="shield" size={16} /> Forensics
             </motion.button>
@@ -778,7 +780,6 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ theme, pokeTrigger }) 
             type="button"
             className="poke"
             id="poke"
-            data-mag
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.94 }}
             onClick={() => pokeRobot()}

@@ -6,7 +6,8 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
-    base: '/portfolio/',
+    // Relative base: assets resolve on GitHub Pages project sites (/portfolio/) and at a root domain.
+    base: './',
     plugins: [
       react(),
       tailwindcss(),

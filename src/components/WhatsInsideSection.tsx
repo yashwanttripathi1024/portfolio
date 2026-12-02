@@ -79,13 +79,12 @@ LinkedIn: linkedin.com/in/yashwant-tripathi-lu`;
             </div>
           </dl>
           <div className="cta">
-            <button className="btn solid-white" type="button" data-mag onClick={handleCopySummary}>
+            <button className="btn solid-white" type="button" onClick={handleCopySummary}>
               <PixelIcon name={copiedSummary ? 'check' : 'copy'} size={16} />
               {copiedSummary ? 'Copied' : 'Copy summary'}
             </button>
             <a
               className="btn lime"
-              data-mag
               href={RESUME_URL}
               download={RESUME_FILENAME}
               onClick={e => {
@@ -151,7 +150,7 @@ LinkedIn: linkedin.com/in/yashwant-tripathi-lu`;
           <p className="get">
             <InteractiveWords text="Poke the robot on its desk—it jumps, waves, tracks your cursor, and types live commands." />
           </p>
-          <button className="btn solid-white" type="button" data-mag onClick={onPokeRobot}>
+          <button className="btn solid-white" type="button" onClick={onPokeRobot}>
             <PixelIcon name="robot" size={16} />
             Go poke it
             <PixelIcon name="arrowUp" size={14} />
@@ -169,7 +168,7 @@ LinkedIn: linkedin.com/in/yashwant-tripathi-lu`;
           <p className="get">
             <InteractiveWords text="Query my skills, projects, or hackathon record directly through command chips or keyboard input." />
           </p>
-          <button className="btn solid-white" type="button" data-mag onClick={onFocusTerminal}>
+          <button className="btn solid-white" type="button" onClick={onFocusTerminal}>
             <PixelIcon name="terminal" size={16} />
             Open the Lab
             <PixelIcon name="arrowRight" size={14} />
@@ -187,7 +186,7 @@ LinkedIn: linkedin.com/in/yashwant-tripathi-lu`;
           <p className="get">
             <InteractiveWords text="Trigger a 3-2-1 countdown, gantry retract, shockwave ring, and orbital launch." />
           </p>
-          <button className="btn solid-white" type="button" data-mag onClick={onLaunchRocket}>
+          <button className="btn solid-white" type="button" onClick={onLaunchRocket}>
             <PixelIcon name="rocket" size={16} />
             Launch rocket
             <PixelIcon name="arrowRight" size={14} />

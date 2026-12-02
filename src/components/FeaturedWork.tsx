@@ -285,7 +285,6 @@ export const FeaturedWork: React.FC = () => {
                     target="_blank"
                     rel="noopener noreferrer"
                     className="btn solid-white"
-                    data-mag
                   >
                     <PixelIcon name="github" size={16} />
                     Code
@@ -328,10 +327,9 @@ export const FeaturedWork: React.FC = () => {
                   </div>
                   <div className="pj-mock-title">{p.name}</div>
                   <small>{p.sub}</small>
-                  <div className="pj-mock-bars">
-                    <span style={{ width: '68%' }} />
-                    <span style={{ width: '44%' }} />
-                    <span style={{ width: '28%' }} />
+                  <div className="pj-mock-stage">
+                    <i aria-hidden="true" />
+                    Prototype in progress
                   </div>
                 </div>
               )}

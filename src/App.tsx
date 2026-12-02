@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { BotMark } from './components/BotMark';
 import { AboutSection } from './components/AboutSection';
 import { CommandPalette } from './components/CommandPalette';
 import { ContactSection } from './components/ContactSection';
@@ -10,24 +11,41 @@ import { PinboardSection } from './components/PinboardSection';
 import { PixelIcon } from './components/PixelIcon';
 import { SkillsSection } from './components/SkillsSection';
 import { WhatsInsideSection } from './components/WhatsInsideSection';
-import { downloadResume, RESUME_FILENAME, RESUME_URL } from './data/portfolioData';
+import { MotionConfig } from 'motion/react';
+import { downloadResume, RESUME_FILENAME, RESUME_URL, scrollBehavior } from './data/portfolioData';
 
 const NAV_LINKS = [
   { href: '#home', label: 'Home' },
   { href: '#work', label: 'Work' },
-  { href: '#ach', label: 'Wins' },
+  { href: '#wins', label: 'Wins' },
   { href: '#about', label: 'About' },
   { href: '#site', label: 'Inside' },
   { href: '#lab', label: 'Lab' },
-  { href: '#blog', label: 'Skills' },
+  { href: '#skills', label: 'Skills' },
   { href: '#contact', label: 'Contact' }
 ];
+
+const ROW_WORK = ['CloudGuard', 'CivicLens', 'ThreatLens', 'FasalSetu', 'CampusLoop'];
+const Row = ({ words, cls }: { words: string[]; cls: string }) => (
+  <div className={`mq ${cls}`}>
+    <div className="mq-track">
+      {[0, 1, 2, 3].map(k => words.map(w => (<span key={`${k}${w}`} className="mq-w">{w}<i /></span>)))}
+    </div>
+  </div>
+);
+const Marquee = () => (
+  <div className="mq-wrap" aria-hidden="true">
+    <Row words={ROW_WORK} cls="slow" />
+  </div>
+);
 
 export default function App() {
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     if (typeof window !== 'undefined') {
-      const saved = window.localStorage.getItem('yt-theme');
-      if (saved === 'dark' || saved === 'light') return saved;
+      try {
+        const saved = window.localStorage.getItem('yt-theme');
+        if (saved === 'dark' || saved === 'light') return saved;
+      } catch { /* storage blocked (private mode) */ }
     }
     return 'light';
   });
@@ -62,7 +80,7 @@ export default function App() {
     } else {
       root.classList.remove('dark');
     }
-    window.localStorage.setItem('yt-theme', theme);
+    try { window.localStorage.setItem('yt-theme', theme); } catch { /* storage blocked */ }
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
       metaTheme.setAttribute('content', theme === 'dark' ? '#0f172a' : '#faf7f0');
@@ -100,38 +118,49 @@ export default function App() {
     };
   }, []);
 
+  // Old share links (#ach, #blog) still land on the right section after the id rename.
+  useEffect(() => {
+    const legacy: Record<string, string> = { '#ach': 'wins', '#blog': 'skills' };
+    const target = legacy[window.location.hash];
+    if (!target) return;
+    window.history.replaceState(null, '', `#${target}`);
+    document.getElementById(target)?.scrollIntoView();
+  }, []);
+
   const toggleTheme = () => {
     setTheme(prev => (prev === 'light' ? 'dark' : 'light'));
   };
 
   const triggerPokeRobot = () => {
-    document.getElementById('home')?.scrollIntoView({ behavior: 'smooth' });
+    document.getElementById('home')?.scrollIntoView({ behavior: scrollBehavior() });
     window.setTimeout(() => setPokeTrigger(n => n + 1), 650);
   };
 
   const triggerFocusTerminal = () => {
-    document.getElementById('lab')?.scrollIntoView({ behavior: 'smooth' });
+    document.getElementById('lab')?.scrollIntoView({ behavior: scrollBehavior() });
     window.setTimeout(() => terminalInputRef.current?.focus(), 650);
   };
 
   const triggerLaunchRocket = () => {
-    document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' });
+    document.getElementById('contact')?.scrollIntoView({ behavior: scrollBehavior() });
     window.setTimeout(() => setLaunchTrigger(n => n + 1), 750);
   };
 
   const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: scrollBehavior() });
   };
 
   return (
-    <>
+    <MotionConfig reducedMotion="user">
       <div className="blobs" aria-hidden="true" />
       <CustomCursor />
-      <div className="prog" style={{ width: `${scrollPct}%` }} aria-hidden="true" />
+      <div className="prog-track" aria-hidden="true">
+        <div className="prog" style={{ transform: `scaleX(${Math.min(1, Math.max(0, scrollPct / 100))})` }} />
+      </div>
 
       <header className="nav">
-        <a className="logo" href="#home" data-mag>
-          <i className="bot" />
+        <a className="logo" href="#home">
+          <BotMark size={30} />
           yashwant<b>.</b>
         </a>
         <nav id="nav" aria-label="Primary navigation">
@@ -149,16 +178,15 @@ export default function App() {
           <button
             type="button"
             className="btn ghost nav-jump"
-            data-mag
-            aria-label="Open section menu"
+            aria-label="Jump to a section"
+            title="Jump to a section (Ctrl or ⌘ + K)"
             onClick={() => window.dispatchEvent(new Event('yt:open-cmdk'))}
           >
             <PixelIcon name="compass" size={16} />
-            Menu
+            Jump
           </button>
           <a
             className="btn lime"
-            data-mag
             href={RESUME_URL}
             download={RESUME_FILENAME}
             onClick={e => {
@@ -174,6 +202,7 @@ export default function App() {
 
       <main id="top">
         <HeroSection theme={theme} pokeTrigger={pokeTrigger} />
+        <Marquee />
         <FeaturedWork />
         <PinboardSection />
         <AboutSection />
@@ -189,24 +218,24 @@ export default function App() {
 
       <footer>
         <span>
-          <i className="bot" />
+          <BotMark size={30} />
           Yashwant Tripathi · Lucknow, India
         </span>
-        <button
-          type="button"
-          className="btt-kpi"
-          data-mag
-          aria-label="Back to top"
-          onClick={scrollToTop}
-        >
-          <PixelIcon name="arrowUp" size={20} />
-        </button>
+        <div className="foot-links">
+          <a href="https://github.com/yashwanttripathi1024" target="_blank" rel="noopener noreferrer">
+            GitHub
+          </a>
+          <a href="https://www.linkedin.com/in/yashwant-tripathi-lu" target="_blank" rel="noopener noreferrer">
+            LinkedIn
+          </a>
+          <a href="mailto:yashwanttripathi001@gmail.com">Email</a>
+        </div>
+        <small className="foot-note">© {new Date().getFullYear()} · Built with React &amp; Vite</small>
       </footer>
 
       <button
         type="button"
         className="theme-float"
-        data-mag
         aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
         onClick={toggleTheme}
       >
@@ -217,31 +246,12 @@ export default function App() {
       <button
         type="button"
         className={`btt-kpi btt-float ${showBtt ? 'vis' : ''}`}
-        data-mag
         aria-label="Back to top"
         title="Back to top"
         onClick={scrollToTop}
       >
         <PixelIcon name="arrowUp" size={20} />
       </button>
-
-      <a
-        className="rfloat"
-        data-mag
-        href={RESUME_URL}
-        download={RESUME_FILENAME}
-        aria-label="Download resume"
-        onClick={e => {
-          e.preventDefault();
-          downloadResume();
-        }}
-      >
-        <PixelIcon name="doc" size={24} />
-        <span>
-          <b>Resume</b>
-          <small>PDF · download</small>
-        </span>
-      </a>
 
       {dlToast && (
         <div className="dl-toast" role="status" aria-live="polite">
@@ -256,6 +266,6 @@ export default function App() {
         onPokeRobot={triggerPokeRobot}
         onLaunchRocket={triggerLaunchRocket}
       />
-    </>
+    </MotionConfig>
   );
 }
